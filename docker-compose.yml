@@ -1,9 +1,7 @@
-version: '3.8'
-
 services:
   oracle-db:
     container_name: oracle-db
-    image: gvenzl/oracle-xe:18.4.0-slim
+    image: gvenzl/oracle-xe:21-slim
     ports:
       - '1521:1521'
     environment:
@@ -19,6 +17,42 @@ services:
       timeout: 10s
       retries: 5
     restart: unless-stopped
+    networks:
+      - oracle-network
+
+  backup-cron:
+    container_name: oracle-backup-cron
+    image: alpine:latest
+    depends_on:
+      oracle-db:
+        condition: service_healthy
+    environment:
+      - ORACLE_PWD=${ORACLE_PWD}
+      - APP_USER=${APP_USER}
+      - APP_USER_PASSWORD=${APP_USER_PASSWORD}
+      - BACKUP_SCHEDULE=${BACKUP_SCHEDULE}
+      - BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS}
+    volumes:
+      - ./scripts:/scripts
+      - ./backups:/backups
+      - oracle-data:/opt/oracle/oradata
+      - /var/run/docker.sock:/var/run/docker.sock
+    working_dir: /scripts
+    command: >
+      sh -c "
+        apk add --no-cache dcron &&
+        echo '${BACKUP_SCHEDULE} cd /scripts && ./container-backup.sh >> /backups/cron.log 2>&1' > /etc/crontabs/root &&
+        echo 'Backup scheduler started - Schedule: ${BACKUP_SCHEDULE}' &&
+        echo 'Retention: ${BACKUP_RETENTION_DAYS} days' &&
+        crond -f -l 8
+      "
+    restart: unless-stopped
+    networks:
+      - oracle-network
 
 volumes:
   oracle-data:
+
+networks:
+  oracle-network:
+    driver: bridge

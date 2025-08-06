@@ -1,6 +1,6 @@
 # Oracle Database Docker Setup
 
-This project provides a containerized Oracle Database XE 18c setup using Docker Compose.
+This project provides a containerized Oracle Database XE 21c setup using Docker Compose.
 
 ## Prerequisites
 
@@ -31,16 +31,51 @@ This project provides a containerized Oracle Database XE 18c setup using Docker 
    APP_USER_PASSWORD=your_strong_app_password
    ```
 
-3. **Start the database**:
+3. **Start the database and backup scheduler**:
 
    ```bash
    docker compose up -d
    ```
 
-4. **Check database health**:
+   This will start:
+
+   - Oracle Database XE 21c on port 1521
+   - Automated backup scheduler (daily backups at 2:00 AM)
+
+4. **Check service status**:
    ```bash
-   docker compose ps
+   ./oracle-manager.sh status
    ```
+
+## Easy Management
+
+Use the management script for common operations:
+
+```bash
+# Start services
+./oracle-manager.sh start
+
+# Check status
+./oracle-manager.sh status
+
+# View logs
+./oracle-manager.sh logs
+
+# Run manual backup
+./oracle-manager.sh backup-now
+
+# Run health check
+./oracle-manager.sh health-check
+
+# Connect to database
+./oracle-manager.sh connect
+
+# List backups
+./oracle-manager.sh list-backups
+
+# See all commands
+./oracle-manager.sh help
+```
 
 ## Database Connection Details
 
@@ -92,12 +127,62 @@ docker compose down -v
 docker compose up -d
 ```
 
+## Automated Daily Backups 🤖
+
+Your setup includes **fully automated daily backups** using Docker containers:
+
+### How It Works
+
+- **Backup Scheduler Container**: Runs Alpine Linux with cron
+- **Schedule**: Daily backups at 2:00 AM UTC
+- **Method**: Oracle Data Pump (expdp) for reliable backups
+- **Retention**: Automatically keeps last 7 days, deletes older backups
+- **Logging**: All backup operations are logged
+
+### Managing Automated Backups
+
+```bash
+# Check backup scheduler status
+./oracle-manager.sh status
+
+# View backup scheduler logs
+./oracle-manager.sh backup-logs
+
+# Run manual backup (test the automation)
+./oracle-manager.sh backup-now
+
+# List all backups
+./oracle-manager.sh list-backups
+
+# Clean old backups manually
+./oracle-manager.sh clean-old-backups
+```
+
+### Backup Schedule Customization
+
+To change the backup schedule, edit `docker-compose.yml`:
+
+```yaml
+# Current: Daily at 2:00 AM UTC
+echo '0 2 * * * cd /scripts && ./container-backup.sh >> /backups/cron.log 2>&1'
+# Examples:
+# Every 6 hours:    0 */6 * * *
+# Every Sunday:     0 2 * * 0
+# Twice daily:      0 2,14 * * *
+```
+
 ## Backup and Restore
 
 ### Create a backup
 
 ```bash
 ./scripts/backup.sh
+```
+
+### Run health check
+
+```bash
+./scripts/health-check.sh
 ```
 
 ### List available backups
@@ -142,10 +227,17 @@ crontab -e
 ├── .env                        # Environment variables (not in git)
 ├── .env.example               # Template for environment variables
 ├── .gitignore                 # Git ignore file
+├── oracle-manager.sh          # Management script for easy operations
 ├── scripts/                   # Backup and utility scripts
-│   ├── backup.sh             # Manual backup script
-│   ├── restore.sh            # Restore script
-│   └── auto-backup.sh        # Automated backup for cron
+│   ├── backup.sh             # Manual backup script (Data Pump)
+│   ├── backup-simple.sh      # Simple SQL-based backup
+│   ├── backup-exp.sh         # Export utility backup
+│   ├── restore.sh            # Restore script (Data Pump)
+│   ├── restore-exp.sh        # Export-based restore
+│   ├── auto-backup.sh        # Automated backup for cron
+│   ├── container-backup.sh   # Docker-based automated backup
+│   ├── health-check.sh       # Database health monitoring
+│   └── performance-monitor.sh # Performance metrics
 ├── backups/                   # Backup files (not in git)
 ├── db-init/                   # Database initialization scripts
 │   └── 01_init.sql           # User creation script

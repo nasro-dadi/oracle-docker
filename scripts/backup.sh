@@ -69,8 +69,9 @@ echo "Files saved to: ${BACKUP_DIR}/"
 echo "- ${BACKUP_FILE}"
 echo "- ${LOG_FILE}"
 
-# Optional: Remove old backups (keep last 7 days)
-find "$BACKUP_DIR" -name "oracle_backup_*.dmp" -mtime +7 -delete
-find "$BACKUP_DIR" -name "oracle_backup_*.log" -mtime +7 -delete
+# Optional: Remove old backups (keep last N days)
+RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-7}
+find "$BACKUP_DIR" -name "oracle_backup_*.dmp" -mtime +${RETENTION_DAYS} -delete
+find "$BACKUP_DIR" -name "oracle_backup_*.log" -mtime +${RETENTION_DAYS} -delete
 
-echo "Old backups cleaned up (kept last 7 days)"
+echo "Old backups cleaned up (kept last ${RETENTION_DAYS} days)"

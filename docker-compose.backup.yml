@@ -1,0 +1,55 @@
+services:
+  oracle-db:
+    container_name: oracle-db
+    image: gvenzl/oracle-xe:21-slim
+    ports:
+      - '1521:1521'
+    environment:
+      - ORACLE_PASSWORD=${ORACLE_PWD}
+      - APP_USER=${APP_USER}
+      - APP_USER_PASSWORD=${APP_USER_PASSWORD}
+    volumes:
+      - ./db-init:/docker-entrypoint-initdb.d
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - oracle-network
+
+  backup-scheduler:
+    container_name: oracle-backup-scheduler
+    image: alpine:latest
+    depends_on:
+      oracle-db:
+        condition: service_healthy
+    environment:
+      - ORACLE_PWD=${ORACLE_PWD}
+      - APP_USER=${APP_USER}
+      - APP_USER_PASSWORD=${APP_USER_PASSWORD}
+    volumes:
+      - ./scripts:/scripts
+      - ./backups:/backups
+      - ./.env:/.env
+      - /var/run/docker.sock:/var/run/docker.sock
+    working_dir: /
+    command: >
+      sh -c "
+        apk add --no-cache docker-cli dcron &&
+        echo '0 2 * * * /scripts/docker-auto-backup.sh >> /backups/cron.log 2>&1' > /etc/crontabs/root &&
+        echo 'Starting cron scheduler...' &&
+        crond -f -l 2
+      "
+    restart: unless-stopped
+    networks:
+      - oracle-network
+
+volumes:
+  oracle-data:
+
+networks:
+  oracle-network:
+    driver: bridge
