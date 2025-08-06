@@ -11,7 +11,14 @@ services:
       - APP_USER=${APP_USER}
       - APP_USER_PASSWORD=${APP_USER_PASSWORD}
     volumes:
+      - ./db-init:/docker-entrypoint-initdb.d
       - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
 
 volumes:
   oracle-data:
