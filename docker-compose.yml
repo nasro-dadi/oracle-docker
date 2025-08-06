@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  oracle-db:
+    container_name: oracle-db
+    image: gvenzl/oracle-xe:18.4.0-slim
+    ports:
+      - '1521:1521'
+    environment:
+      - ORACLE_PASSWORD=${ORACLE_PWD}
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+
+volumes:
+  oracle-data:
