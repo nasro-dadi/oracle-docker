@@ -4,6 +4,9 @@
 # Docker volumes
 oracle-data/
 
+# Backup files
+backups/
+
 # IDE files
 .vscode/
 .idea/

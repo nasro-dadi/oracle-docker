@@ -92,6 +92,48 @@ docker compose down -v
 docker compose up -d
 ```
 
+## Backup and Restore
+
+### Create a backup
+
+```bash
+./scripts/backup.sh
+```
+
+### List available backups
+
+```bash
+ls -la ./backups/
+```
+
+### Restore from backup
+
+```bash
+./scripts/restore.sh <backup_file.dmp>
+```
+
+### Set up automated backups (optional)
+
+Add to crontab for daily backups at 2 AM:
+
+```bash
+# Edit crontab
+crontab -e
+
+# Add this line for daily backups at 2 AM
+0 2 * * * /path/to/your/oracle/scripts/auto-backup.sh
+
+# Or for weekly backups (Sundays at 2 AM)
+0 2 * * 0 /path/to/your/oracle/scripts/auto-backup.sh
+```
+
+### Backup best practices
+
+- Backups are automatically cleaned up (keeps last 7 days)
+- Each backup includes a timestamp
+- Log files are created for each backup operation
+- Backups use Oracle Data Pump for consistency
+
 ## File Structure
 
 ```
@@ -100,6 +142,11 @@ docker compose up -d
 ├── .env                        # Environment variables (not in git)
 ├── .env.example               # Template for environment variables
 ├── .gitignore                 # Git ignore file
+├── scripts/                   # Backup and utility scripts
+│   ├── backup.sh             # Manual backup script
+│   ├── restore.sh            # Restore script
+│   └── auto-backup.sh        # Automated backup for cron
+├── backups/                   # Backup files (not in git)
 ├── db-init/                   # Database initialization scripts
 │   └── 01_init.sql           # User creation script
 └── README.md                  # This file
