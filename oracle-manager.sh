@@ -51,6 +51,10 @@ show_help() {
     echo "  connect-app        Connect to Oracle as application user"
     echo "  list-backups       List available backups"
     echo "  clean-old-backups  Remove backups older than 7 days"
+    echo "  init-test-data     Initialize database with 4 test tables and sample data"
+    echo "  test-queries       Run sample queries on test data"
+    echo "  view-tables        View test table structures and data"
+    echo "  connection-info    Show database connection information"
     echo ""
 }
 
@@ -224,6 +228,133 @@ clean_old_backups() {
     echo -e "${GREEN}Cleaned up $deleted_count old backup files${NC}"
 }
 
+init_test_data() {
+    echo -e "${GREEN}Initializing test data (4 tables with sample data)...${NC}"
+    
+    # Check if Oracle is running
+    if ! docker exec oracle-db echo "Oracle DB accessible" > /dev/null 2>&1; then
+        echo -e "${RED}❌ Oracle Database is not running. Please start it first with: $0 start${NC}"
+        return 1
+    fi
+    
+    load_env_vars
+    
+    echo "Creating tables: customers, products, orders, order_items"
+    echo "Inserting sample data..."
+    
+    # Execute the test data script
+    docker exec -i oracle-db sqlplus ${APP_USER}/${APP_USER_PASSWORD}@XEPDB1 < ./db-init/02_test_data.sql
+    
+    if [ $? -eq 0 ]; then
+        echo -e "${GREEN}✅ Test data initialized successfully!${NC}"
+        echo ""
+        echo -e "${BLUE}Created:${NC}"
+        echo "- 4 tables: customers, products, orders, order_items"
+        echo "- 4 sequences for auto-incrementing IDs"
+        echo "- 2 views for reporting: customer_order_summary, product_sales_summary"
+        echo "- 8 indexes for better performance"
+        echo "- 28 test records across all tables"
+        echo ""
+        echo -e "${YELLOW}Run test queries with: $0 test-queries${NC}"
+    else
+        echo -e "${RED}❌ Failed to initialize test data${NC}"
+        return 1
+    fi
+}
+
+run_test_queries() {
+    echo -e "${GREEN}Running test queries on the database...${NC}"
+    
+    # Check if Oracle is running
+    if ! docker exec oracle-db echo "Oracle DB accessible" > /dev/null 2>&1; then
+        echo -e "${RED}❌ Oracle Database is not running. Please start it first with: $0 start${NC}"
+        return 1
+    fi
+    
+    # Run the test queries script
+    ./scripts/test-queries.sh
+}
+
+view_test_tables() {
+    echo -e "${GREEN}Viewing test table structures and data...${NC}"
+    
+    # Check if Oracle is running
+    if ! docker exec oracle-db echo "Oracle DB accessible" > /dev/null 2>&1; then
+        echo -e "${RED}❌ Oracle Database is not running. Please start it first with: $0 start${NC}"
+        return 1
+    fi
+    
+    load_env_vars
+    
+    echo "Connecting to Oracle and showing table information..."
+    echo ""
+    
+    # Execute the view tables script
+    docker exec -i oracle-db sqlplus -s ${APP_USER}/${APP_USER_PASSWORD}@XEPDB1 < ./scripts/view-test-tables.sql
+}
+
+show_connection_info() {
+    echo -e "${BLUE}=== Oracle Database Connection Information ===${NC}"
+    echo ""
+    
+    # Load environment variables
+    load_env_vars
+    
+    # Check if Oracle is running
+    if docker exec oracle-db echo "Oracle DB accessible" > /dev/null 2>&1; then
+        echo -e "${GREEN}✅ Oracle Database Status: Running${NC}"
+    else
+        echo -e "${RED}❌ Oracle Database Status: Not Running${NC}"
+        echo -e "${YELLOW}Start with: $0 start${NC}"
+        echo ""
+    fi
+    
+    echo -e "${BLUE}Connection Details:${NC}"
+    echo "Host: localhost"
+    echo "Port: 1521"
+    echo "Service Name: XEPDB1"
+    echo "SID: XE"
+    echo ""
+    
+    echo -e "${BLUE}User Accounts:${NC}"
+    echo "SYS User (Admin):"
+    echo "  Username: SYS"
+    echo "  Password: ${ORACLE_PWD}"
+    echo "  Role: SYSDBA"
+    echo "  Connect: $0 connect"
+    echo ""
+    echo "Application User:"
+    echo "  Username: ${APP_USER}"
+    echo "  Password: ${APP_USER_PASSWORD}"
+    echo "  Database: XEPDB1"
+    echo "  Connect: $0 connect-app"
+    echo ""
+    
+    echo -e "${BLUE}Connection Strings:${NC}"
+    echo "JDBC URL: jdbc:oracle:thin:@localhost:1521:XEPDB1"
+    echo "Easy Connect: localhost:1521/XEPDB1"
+    echo "SQL*Plus: ${APP_USER}/${APP_USER_PASSWORD}@localhost:1521/XEPDB1"
+    echo ""
+    
+    echo -e "${BLUE}External Client Commands:${NC}"
+    echo "Docker SQL*Plus (SYS): docker exec -it oracle-db sqlplus sys/${ORACLE_PWD}@XEPDB1 as sysdba"
+    echo "Docker SQL*Plus (App): docker exec -it oracle-db sqlplus ${APP_USER}/${APP_USER_PASSWORD}@XEPDB1"
+    echo ""
+    
+    if command -v sqlplus > /dev/null 2>&1; then
+        echo "Host SQL*Plus (SYS): sqlplus sys/${ORACLE_PWD}@localhost:1521/XEPDB1 as sysdba"
+        echo "Host SQL*Plus (App): sqlplus ${APP_USER}/${APP_USER_PASSWORD}@localhost:1521/XEPDB1"
+    else
+        echo -e "${YELLOW}Note: SQL*Plus not installed on host. Use Docker commands above.${NC}"
+    fi
+    
+    echo ""
+    echo -e "${BLUE}Quick Actions:${NC}"
+    echo "• Initialize test data: $0 init-test-data"
+    echo "• Run test queries: $0 test-queries"
+    echo "• View full connection guide: cat CONNECTION_GUIDE.md"
+}
+
 # Main script logic
 case "${1:-}" in
     start)
@@ -267,6 +398,18 @@ case "${1:-}" in
         ;;
     clean-old-backups)
         clean_old_backups
+        ;;
+    init-test-data)
+        init_test_data
+        ;;
+    test-queries)
+        run_test_queries
+        ;;
+    view-tables)
+        view_test_tables
+        ;;
+    connection-info)
+        show_connection_info
         ;;
     help|--help|-h)
         show_help
