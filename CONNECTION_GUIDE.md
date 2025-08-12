@@ -5,13 +5,16 @@
 Based on your current setup, here are the connection details for your Oracle database:
 
 ### **Basic Connection Details:**
+
 - **Host:** `localhost` (or your server IP if remote)
 - **Port:** `1521`
 - **Service Name:** `XEPDB1`
 - **SID:** `XE` (for container database)
 
 ### **User Accounts:**
+
 1. **System Administrator (SYS):**
+
    - Username: `SYS`
    - Password: `your_strong_password_here` (from .env file)
    - Role: `SYSDBA`
@@ -26,11 +29,13 @@ Based on your current setup, here are the connection details for your Oracle dat
 ### **1. Using Oracle Manager Script (Recommended)**
 
 Connect as SYS user:
+
 ```bash
 ./oracle-manager.sh connect
 ```
 
 Connect as application user:
+
 ```bash
 ./oracle-manager.sh connect-app
 ```
@@ -38,25 +43,29 @@ Connect as application user:
 ### **2. Direct Docker Command**
 
 Connect as SYS:
+
 ```bash
 docker exec -it oracle-db sqlplus sys/your_strong_password_here@XEPDB1 as sysdba
 ```
 
 Connect as application user:
+
 ```bash
 docker exec -it oracle-db sqlplus myuser/mypassword@XEPDB1
 ```
 
-### **3. External Oracle Client (SQL*Plus)**
+### **3. External Oracle Client (SQL\*Plus)**
 
 If you have Oracle client installed on your host:
 
 Connect as SYS:
+
 ```bash
 sqlplus sys/your_strong_password_here@localhost:1521/XEPDB1 as sysdba
 ```
 
 Connect as application user:
+
 ```bash
 sqlplus myuser/mypassword@localhost:1521/XEPDB1
 ```
@@ -64,11 +73,13 @@ sqlplus myuser/mypassword@localhost:1521/XEPDB1
 ### **4. Connection Strings for Applications**
 
 **JDBC URL:**
+
 ```
 jdbc:oracle:thin:@localhost:1521:XEPDB1
 ```
 
 **TNS Connect String:**
+
 ```
 (DESCRIPTION=
   (ADDRESS=(PROTOCOL=TCP)(HOST=localhost)(PORT=1521))
@@ -77,6 +88,7 @@ jdbc:oracle:thin:@localhost:1521:XEPDB1
 ```
 
 **Easy Connect String:**
+
 ```
 localhost:1521/XEPDB1
 ```
@@ -84,6 +96,7 @@ localhost:1521/XEPDB1
 ## 🖥️ GUI Database Clients
 
 ### **Oracle SQL Developer**
+
 - Download from Oracle website
 - Connection Type: Basic
 - Hostname: localhost
@@ -93,6 +106,7 @@ localhost:1521/XEPDB1
 - Password: mypassword
 
 ### **DBeaver (Free)**
+
 - Database: Oracle
 - Host: localhost
 - Port: 1521
@@ -101,6 +115,7 @@ localhost:1521/XEPDB1
 - Password: mypassword
 
 ### **DataGrip (JetBrains)**
+
 - Data Source: Oracle
 - Host: localhost
 - Port: 1521
@@ -111,6 +126,7 @@ localhost:1521/XEPDB1
 ## 🌐 Web-Based Access
 
 ### **Oracle APEX (if enabled)**
+
 - URL: `http://localhost:8080/apex`
 - Workspace: `INTERNAL`
 - Username: `ADMIN`
@@ -119,6 +135,7 @@ localhost:1521/XEPDB1
 ## 🔧 Connection Examples for Different Languages
 
 ### **Python (cx_Oracle)**
+
 ```python
 import cx_Oracle
 
@@ -131,19 +148,21 @@ connection = cx_Oracle.connect("myuser/mypassword@localhost:1521/XEPDB1")
 ```
 
 ### **Node.js (oracledb)**
+
 ```javascript
-const oracledb = require('oracledb');
+const oracledb = require('oracledb')
 
 const config = {
-    user: 'myuser',
-    password: 'mypassword',
-    connectString: 'localhost:1521/XEPDB1'
-};
+  user: 'myuser',
+  password: 'mypassword',
+  connectString: 'localhost:1521/XEPDB1',
+}
 
-const connection = await oracledb.getConnection(config);
+const connection = await oracledb.getConnection(config)
 ```
 
 ### **Java (JDBC)**
+
 ```java
 String url = "jdbc:oracle:thin:@localhost:1521:XEPDB1";
 String username = "myuser";
@@ -153,6 +172,7 @@ Connection conn = DriverManager.getConnection(url, username, password);
 ```
 
 ### **.NET (Oracle.ManagedDataAccess)**
+
 ```csharp
 string connectionString = "Data Source=localhost:1521/XEPDB1;User Id=myuser;Password=mypassword;";
 using (OracleConnection conn = new OracleConnection(connectionString))
@@ -165,6 +185,7 @@ using (OracleConnection conn = new OracleConnection(connectionString))
 ## 🔍 Testing Connection
 
 ### **Quick Connection Test:**
+
 ```bash
 # Test if Oracle is responding
 ./oracle-manager.sh status
@@ -175,6 +196,7 @@ using (OracleConnection conn = new OracleConnection(connectionString))
 ```
 
 ### **Verify Test Data:**
+
 ```bash
 # Run test queries to verify your 4 tables
 ./oracle-manager.sh test-queries
@@ -185,14 +207,17 @@ using (OracleConnection conn = new OracleConnection(connectionString))
 ### **Common Issues:**
 
 1. **Connection refused:**
+
    - Check if Oracle container is running: `docker ps`
    - Start Oracle: `./oracle-manager.sh start`
 
 2. **Port 1521 not accessible:**
+
    - Check if port is exposed: `docker port oracle-db`
    - Verify firewall settings
 
 3. **Invalid username/password:**
+
    - Check .env file values
    - Ensure you're using the correct user (SYS vs application user)
 
@@ -202,11 +227,11 @@ using (OracleConnection conn = new OracleConnection(connectionString))
 
 ## 📋 Quick Reference
 
-| Purpose | Username | Password | Database | Connection Method |
-|---------|----------|----------|----------|-------------------|
-| Admin Tasks | SYS | your_strong_password_here | XEPDB1 | `./oracle-manager.sh connect` |
-| Application | myuser | mypassword | XEPDB1 | `./oracle-manager.sh connect-app` |
-| Test Data | myuser | mypassword | XEPDB1 | Use for your 4 test tables |
+| Purpose     | Username | Password                  | Database | Connection Method                 |
+| ----------- | -------- | ------------------------- | -------- | --------------------------------- |
+| Admin Tasks | SYS      | your_strong_password_here | XEPDB1   | `./oracle-manager.sh connect`     |
+| Application | myuser   | mypassword                | XEPDB1   | `./oracle-manager.sh connect-app` |
+| Test Data   | myuser   | mypassword                | XEPDB1   | Use for your 4 test tables        |
 
 ## 💡 Next Steps
 
